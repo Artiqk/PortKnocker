@@ -13,8 +13,11 @@ PortsStatus = Dict[str, Dict[str, List[int]]]
 
 load_dotenv()
 
-api_ip = os.getenv("API_IP")
-api_path = os.getenv("API_PATH")
+API_IP = 'https://api.ffw36.com'
+API_PATH = 'knock'
+
+TCP = 'tcp'
+UDP = 'udp'
 
 
 def start_tcp_server(host: str, port: int, timeout: float) -> None:
@@ -85,9 +88,10 @@ def handle_port_status(protocol: str, port: int, ports_status: PortsStatus) -> N
         logging.error(f"Error handling port status for {protocol.upper()} on port {port}: {e}")
 
 
+# FIXME - Rework this function: instead of making one call per port, send a JSON with the list of ports
 def is_port_open(protocol: str, port: int) -> bool:
     """Check if a specific port is open using the API."""
-    api_url = f"http://{api_ip}/{api_path}/{protocol}/{port}"
+    api_url = f"{API_IP}/{API_PATH}/{protocol}/{port}"
     
     try:
         logging.info(f"Sending request to {api_url}")
@@ -125,7 +129,8 @@ def trigger_firewall_prompt() -> None:
     try:
         port = get_random_port()
         logging.info(f"Randomly selected port: {port}")
-
+        
+        # FIXME - Change the address to localhost ?
         tcp_server_thread = threading.Thread(target=start_server, args=('tcp', '0.0.0.0', port))
         udp_server_thread = threading.Thread(target=start_server, args=('udp', '0.0.0.0', port))
 
@@ -143,17 +148,24 @@ def trigger_firewall_prompt() -> None:
 
 def get_random_port(max_attempts: int = 10) -> Optional[int]:
     """Get a random available port within a specified number of attempts."""
+    
     attempts = 0
+    
     while attempts < max_attempts:
+        # FIXME - Add port range in the function parameters
         port = random.randint(49152, 65535)
+        
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            # FIXME - Change the address to localhost ?
             result = s.connect_ex(('0.0.0.0', port))
             if result != 0:
                 logging.info(f"Port {port} is available.")
                 return port
             else:
                 logging.warning(f"Port {port} is in use, trying another ({max_attempts - attempts} attempts left).")
+                
         attempts += 1
     
     logging.error("Exceeded maximum attempts to find an available port.")
+    
     raise RuntimeError("No available ports found after maximum attempts.")
