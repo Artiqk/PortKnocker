@@ -7,7 +7,8 @@
 ## Features
 
 - Check the status (open/closed) of TCP and UDP ports.
-- Support for multiple ports and protocols.
+- Test up to 128 ports, TCP and UDP together, in one run.
+- Tell a closed port from a port that could not be tested.
 - A graphical user interface (GUI) built with PySide6.
 - Dynamic update of port statuses in the UI.
 
@@ -15,7 +16,7 @@
 
 To run the Port Knocker, ensure you have the following installed:
 
-- Python 3.6 or higher
+- Python 3.10 or higher
 - PySide6
 - requests
 - psutil
@@ -56,20 +57,26 @@ sudo apt install libxcb-cursor0
 
 This is needed for Qt applications starting from version 6.5.0.
 
-## Disclaimer
+## How it works
 
-This project depends on an external API, with the API path and IP stored in a ```.env``` file that is **not included** in this repository for **security reasons**. As a result, the code cannot be executed independently after cloning.
-
-If you require access to the API, please note that it is not publicly available here. However, those with the necessary tools and expertise may be able to find the information required to replicate the functionality.
+During a test, the application listens on the ports of your list and sends the list to [PK-API](https://github.com/Artiqk/PK-API) (`POST https://api.ffw36.com/v2/knock`). The API tries to reach these ports on your public IP address and reports what it found. Only IPv4 is supported.
 
 ## Usage
 
 ### Main Features
 
-- **Add Ports**: Enter the port number and select the protocol (TCP/UDP) to add a port to the list. Then click on "Add Port" button on press **Enter**.
-- **Start Port Checking**: Click the "Start" button or press **F5** to begin checking the status of the ports in the list.
-- **Remove Ports**: Select a port from the table and click the 🗑️ button to delete it from the list.
-- **View Results**: The application will display the results of the port checks in the table.
+- **Add ports**: Enter a port or a range (`8000-8010`), select the protocol, then click **Add** or press **Enter**.
+- **Start the test**: Click **Start** or press **F5**.
+- **Remove ports**: Click ✕ on a row, or **Clear all**.
+
+### Results
+
+| Result | Meaning |
+|---|---|
+| Open | The port can be reached from the internet. |
+| Closed, connection refused | Something answered, but refused the connection. |
+| Closed, no reply | Nothing answered. Check the port forwarding of your router and your firewall. |
+| Not tested | The port could not be tested: another program uses it, the system denied it, or the test server did not answer. |
 
 ### Keyboard Shortcuts
 
@@ -85,6 +92,14 @@ Use this command to give it permission without full root:
 sudo setcap 'cap_net_bind_service=+ep' /path/to/binary
 ```
 Replace /path/to/binary with the binary you're using. Or just run the thing with `sudo` like a true daredevil.
+
+## Tests
+
+```bash
+python -m unittest
+```
+
+On a machine without a display, set `QT_QPA_PLATFORM=offscreen`.
 
 ## Contributing
 
