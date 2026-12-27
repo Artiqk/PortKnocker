@@ -4,6 +4,9 @@ services:
   api:
     build: .
     restart: unless-stopped
+    # Read by RollCall, the status page of the server
+    logging:
+      driver: journald
     expose:
       - "3000"
     environment:
