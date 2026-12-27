@@ -1,78 +1,35 @@
 const express = require('express')
 
+const isValidPort = require('../../services/isValidPort')
 const knockTcp = require('../../services/knockTcp')
-
 const knockUdp = require('../../services/knockUdp')
 
 const router = express.Router()
 
-router.get('/tcp/:port', checkTcpPort)
-router.get('/udp/:port', checkUdpPort)
+router.get('/tcp/:port', checkPort(knockTcp))
+router.get('/udp/:port', checkPort(knockUdp))
 
+// Installed versions of the app rely on these exact status codes and bodies.
+function checkPort(knock) {
+  return async (req, res) => {
+    const port = Number(req.params.port)
 
-function isValidPort(port) {
-  return Number.isInteger(port)
-    && port >= 1
-    && port <= 65535
-}
+    if (Number.isNaN(port))
+      return res.status(400).json({
+        error: 'INVALID_PARAMETERS',
+        message: 'Port must be a valid number.'
+      })
 
+    if (!isValidPort(port))
+      return res.status(400).json({
+        error: 'INVALID_PORT',
+        message: 'Port must be between 1 and 65535.'
+      })
 
-async function checkTcpPort(req, res) {
-  const intPort = Number(req.params.port)
+    const status = await knock(req.ip, port)
 
-  if (typeof intPort !== 'number' || isNaN(intPort))
-    return res.status(400).json({
-      // FIXME - Standardize errors
-      error: 'INVALID_PARAMETERS',
-      message: 'Port must be a valid number.'
-    })
-
-  if (!isValidPort(intPort))
-    return res.status(400).json({ 
-      error: 'INVALID_PORT', 
-      message: 'Port must be between 1 and 65535.'
-    })
-
-  const remoteIp = req.ip
-
-  const portStatus = await knockTcp(remoteIp, [intPort])
-
-  console.debug(`Request from ${remoteIp} for TCP port ${intPort}`)
-
-  const status = portStatus.open.length > 0 ? 200 : 444
-
-  console.debug(`TCP port ${intPort} on ${remoteIp} is ${portStatus.open.length > 0 ? 'open' : 'closed'}`)
-
-  return res.status(status).json({ message: 'PORT_KNOCKED_SUCCESSFULLY'})
-}
-
-
-async function checkUdpPort(req, res) {
-  const intPort = Number(req.params.port)
-
-  if (typeof intPort !== 'number' || isNaN(intPort))
-    return res.status(400).json({ 
-      error: 'INVALID_PARAMETERS',
-      message: 'Port must be a valid number.'
-    })
-
-  if (!isValidPort(intPort))
-    return res.status(400).json({ 
-      error: 'INVALID_PORT', 
-      message: 'Port must be between 1 and 65535.'
-    })
-
-  const remoteIp = req.ip
-
-  const portStatus = await knockUdp(remoteIp, [intPort])
-
-  console.debug(`Request from ${remoteIp} for UDP port ${intPort}`)
-
-  const status = portStatus.open.length > 0 ? 200 : 444
-
-  console.debug(`UDP port ${intPort} on ${remoteIp} is ${portStatus.open.length > 0 ? 'open' : 'closed'}`)
-
-  return res.status(status).json({ message: 'PORT_KNOCKED_SUCCESSFULLY'})
+    return res.status(status === 'open' ? 200 : 444).json({ message: 'PORT_KNOCKED_SUCCESSFULLY' })
+  }
 }
 
 module.exports = router
