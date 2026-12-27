@@ -101,6 +101,10 @@ python -m unittest
 
 On a machine without a display, set `QT_QPA_PLATFORM=offscreen`.
 
+## Releases
+
+Pushing a tag such as `v2.0` builds the Windows executable on GitHub Actions and creates a draft release with it. Every pull request runs the same build and keeps the executable as an artifact.
+
 ## Contributing
 
 Contributions are welcome! If you'd like to contribute, please follow these steps:
