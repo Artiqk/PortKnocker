@@ -42,7 +42,7 @@ Errors have the form `{ "error": { "code": "...", "message": "..." } }`:
 
 ## Health
 
-`GET /health` returns `{ "status": "ok", "version": "2.0.0" }`, with the version of `package.json`. It is not rate limited.
+`GET /health` returns `{ "status": "ok", "version": "2.0.1" }`, with the version of `package.json`. It is not rate limited.
 
 ## Development
 
