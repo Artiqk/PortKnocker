@@ -1,0 +1,48 @@
+name: API
+
+on:
+  pull_request:
+    paths: ['api/**', '.github/workflows/api.yml']
+  push:
+    branches: [main]
+    paths: ['api/**']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production # its secrets only exist for main
+    concurrency: deploy # never two at once, never cut halfway
+    steps:
+      - name: Update the VPS
+        env:
+          VPS: ${{ secrets.VPS }} # ssh://account@address:port
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          # GitHub only hides the whole secret, and an ssh error shows the address alone.
+          host=${VPS#*@}
+          echo "::add-mask::${host%:*}"
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VPS_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+          ssh -o BatchMode=yes "$VPS" deploy "$GITHUB_SHA"
