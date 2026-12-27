@@ -1,0 +1,26 @@
+name: portknocker
+
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    expose:
+      - "3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    init: true
+    networks:
+      caddy:
+        aliases:
+          - portknocker-api
+
+# Shared with the Caddy of the server, which runs from its own folder.
+networks:
+  caddy:
+    external: true
