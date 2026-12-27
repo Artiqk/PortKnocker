@@ -59,7 +59,7 @@ This is needed for Qt applications starting from version 6.5.0.
 
 ## How it works
 
-During a test, the application listens on the ports of your list and sends the list to [PK-API](https://github.com/Artiqk/PK-API) (`POST https://api.ffw36.com/v2/knock`). The API tries to reach these ports on your public IP address and reports what it found. Only IPv4 is supported.
+During a test, the application listens on the ports of your list and sends the list to [PK-API](https://github.com/Artiqk/PK-API) (`POST https://pk.ffw36.com/v2/knock`). The API tries to reach these ports on your public IP address and reports what it found. Only IPv4 is supported.
 
 ## Usage
 
@@ -100,6 +100,10 @@ python -m unittest
 ```
 
 On a machine without a display, set `QT_QPA_PLATFORM=offscreen`.
+
+## Releases
+
+Pushing a tag such as `v2.0` builds the Windows executable on GitHub Actions and creates a draft release with it. Every pull request runs the same build and keeps the executable as an artifact.
 
 ## Contributing
 
