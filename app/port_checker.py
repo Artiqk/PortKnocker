@@ -10,7 +10,7 @@ import urllib3
 
 from app.port_input import Port
 
-API_URL = 'https://pk.ffw36.com/v2/knock'
+API_URL = 'https://pk.artiqk.fr/v2/knock'
 
 # The listeners are IPv4 only, so the API must see the IPv4 address of this machine.
 urllib3.util.connection.HAS_IPV6 = False
