@@ -4,6 +4,7 @@ const helmet = require('helmet')
 
 const checkLimiter = require('./middlewares/rate-limiter')
 const v1Router = require('./routes/v1')
+const v2Router = require('./routes/v2')
 
 const knockApp = express()
 
@@ -21,7 +22,7 @@ knockApp.get('/health', (req, res) => {
 
 knockApp.use('/', checkLimiter)
 
-knockApp.use(express.json())
+knockApp.use('/v2', v2Router)
 
 knockApp.use('/', v1Router)
 
