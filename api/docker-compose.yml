@@ -1,3 +1,5 @@
+name: portknocker
+
 services:
   api:
     build: .
@@ -13,18 +15,12 @@ services:
       - ALL
     read_only: true
     init: true
+    networks:
+      caddy:
+        aliases:
+          - portknocker-api
 
+# Shared with the Caddy of the server, which runs from its own folder.
+networks:
   caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-
-volumes:
-  caddy_data:
-  caddy_config:
+    external: true

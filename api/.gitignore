@@ -23,10 +23,6 @@ logs/
 .DS_Store
 Thumbs.db
 
-# Docker and Caddy local data
-caddy_data/
-caddy_config/
-
 # Temporary files
 tmp/
 temp/

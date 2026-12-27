@@ -1,3 +1,0 @@
-api.ffw36.com {
-    reverse_proxy api:3000
-}

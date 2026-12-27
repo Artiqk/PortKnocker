@@ -1,6 +1,6 @@
 # PK-API
 
-REST API that checks whether ports of the calling machine can be reached from the internet. It only tests the IP address that sends the request. Used by [Port Knocker](https://github.com/Artiqk/PortKnocker).
+REST API that checks whether ports of the calling machine can be reached from the internet. It only tests the IP address that sends the request. Used by [Port Knocker](../README.md).
 
 ## v2
 
@@ -50,6 +50,17 @@ npm test
 
 ## Deployment
 
+The API has no public port. A Caddy container on the same Docker network, `caddy`, handles HTTPS and forwards requests to it:
+
+```
+pk.ffw36.com, api.ffw36.com {
+    reverse_proxy portknocker-api:3000
+}
+```
+
+`api.ffw36.com` is the address used by the versions of the app already installed.
+
 ```bash
+docker network create caddy   # once
 docker compose up -d --build
 ```
