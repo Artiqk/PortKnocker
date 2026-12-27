@@ -5,6 +5,7 @@ const helmet = require('helmet')
 const checkLimiter = require('./middlewares/rate-limiter')
 const v1Router = require('./routes/v1')
 const v2Router = require('./routes/v2')
+const { version } = require('../package.json')
 
 const knockApp = express()
 
@@ -16,7 +17,8 @@ knockApp.use(helmet())
 
 knockApp.get('/health', (req, res) => {
   res.status(200).json({
-    status: 'ok'
+    status: 'ok',
+    version
   })
 })
 

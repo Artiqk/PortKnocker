@@ -1,6 +1,6 @@
 {
   "name": "portknocker-api",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Simple REST API to check port forwarding.",
   "license": "ISC",
   "author": "Artiqk",

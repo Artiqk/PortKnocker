@@ -40,6 +40,10 @@ Errors have the form `{ "error": { "code": "...", "message": "..." } }`:
 
 `GET /knock/tcp/:port` and `GET /knock/udp/:port` return `200` when the port is open and `444` otherwise. Kept for the versions of the app already installed.
 
+## Health
+
+`GET /health` returns `{ "status": "ok", "version": "2.0.0" }`, with the version of `package.json`. It is not rate limited.
+
 ## Development
 
 ```bash

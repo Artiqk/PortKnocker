@@ -94,6 +94,13 @@ test('v1 keeps its status codes and bodies', async () => {
   assert.deepEqual(await (await get('/nope')).json(), { error: 'Not found' })
 })
 
+test('health reports the version', async () => {
+  const res = await fetch(`${base}/health`)
+
+  assert.equal(res.status, 200)
+  assert.deepEqual(await res.json(), { status: 'ok', version: require('../package.json').version })
+})
+
 // Last: it uses up the quota shared by every test in this file.
 test('rate limit applies to both versions, each in its own format', async () => {
   for (let i = 0; i < 20; i++) await fetch(`${base}/nope`)
