@@ -1,0 +1,103 @@
+#!/bin/bash
+# VPS side of the automatic deploy (.github/workflows/api.yml, "Automatic deploys" in api/README.md).
+# Installed in /usr/local/sbin. The SSH key of GitHub can only run the first command:
+#   portknocker-deploy deploy <commit>  installs this commit of main
+#   portknocker-deploy setup            run once by hand: account, rights and SSH key
+# The workflow logs of this repository are public: print nothing that comes from the API or its visitors.
+set -euo pipefail
+umask 022
+
+REPO=/opt/portknocker
+ACCOUNT=portknocker-deploy
+SELF=/usr/local/sbin/$ACCOUNT
+
+# git runs as the owner of the repository: it refuses someone else's, even for root.
+as_owner() {
+  sudo -Hu "$(stat -c %U "$REPO")" "$@"
+}
+
+compose() {
+  docker compose -f "$REPO/api/docker-compose.yml" "$@"
+}
+
+# Chained with &&: "set -e" does not apply in a function called by "if".
+# A failed build leaves the running container alone.
+activate() {
+  as_owner git -C "$REPO" checkout -q -B main "$1" &&
+    compose build -q &&
+    compose up -d &&
+    healthy
+}
+
+healthy() {
+  for _ in {1..30}; do
+    sleep 1
+    # The API has no port on the VPS, so it is asked from inside its container.
+    compose exec -T api wget -q -T 2 -O /dev/null http://127.0.0.1:3000/health 2> /dev/null && return
+  done
+  return 1
+}
+
+deploy() {
+  local commit=$1 before
+  [[ $commit =~ ^[0-9a-f]{40}$ ]] || { echo "Not a commit"; exit 2; }
+  exec 9> "/run/$ACCOUNT.lock"
+  flock -w 300 9
+
+  as_owner git -C "$REPO" fetch -q origin +refs/heads/main:refs/remotes/origin/main
+  # So a stolen SSH key can only install code that is already merged.
+  as_owner git -C "$REPO" merge-base --is-ancestor "$commit" origin/main || { echo "$commit is not on main"; exit 2; }
+
+  before=$(as_owner git -C "$REPO" rev-parse HEAD)
+  if ! activate "$commit"; then
+    echo "The new version did not start. Going back to $before."
+    if activate "$before"; then echo "The previous version is running again."; else echo "THE PREVIOUS VERSION DID NOT START EITHER."; fi
+    exit 1
+  fi
+  echo "The API of $commit is running."
+  # Images replaced by a deploy, of this project only.
+  docker image prune -f --filter label=com.docker.compose.project=portknocker > /dev/null || true
+  as_owner git -C "$REPO" diff --quiet "$before" "$commit" -- api/deploy || echo "api/deploy changed: install the script again by hand on the VPS."
+}
+
+setup() {
+  local home=/var/lib/$ACCOUNT key address port host
+  id "$ACCOUNT" > /dev/null 2>&1 || useradd --system --create-home --home-dir "$home" --shell /bin/sh "$ACCOUNT"
+  echo "$ACCOUNT ALL=(root) NOPASSWD: $SELF deploy *" > "/etc/sudoers.d/$ACCOUNT"
+  chmod 440 "/etc/sudoers.d/$ACCOUNT"
+  visudo -cqf "/etc/sudoers.d/$ACCOUNT"
+
+  key=$(mktemp -d)
+  ssh-keygen -q -t ed25519 -N '' -C "$ACCOUNT" -f "$key/id"
+  mkdir -p "$home/.ssh"
+  # Replaces the previous key: running setup again revokes it. The file stays with root, so the account cannot add one.
+  echo "restrict,command=\"sudo $SELF \$SSH_ORIGINAL_COMMAND\" $(cat "$key/id.pub")" > "$home/.ssh/authorized_keys"
+  chmod 755 "$home" "$home/.ssh"
+
+  address=$(hostname -I | cut -d' ' -f1)
+  port=$(sshd -T | sed -n 's/^port //p' | head -1)
+  host=$address
+  [ "$port" = 22 ] || host="[$address]:$port"
+  cat <<END
+
+Three secrets for GitHub, in the PortKnocker repository. Never paste them in a chat.
+
+--- VPS (check that this is the public address) ---
+ssh://$ACCOUNT@$address:$port
+
+--- VPS_KNOWN_HOSTS ---
+$host $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)
+
+--- VPS_SSH_KEY (shown only once) ---
+$(cat "$key/id")
+END
+  unlink "$key/id"
+  unlink "$key/id.pub"
+  rmdir "$key"
+}
+
+case ${1:-} in
+  deploy) deploy "${2:-}" ;;
+  setup) setup ;;
+  *) echo "Usage: $ACCOUNT deploy <commit> | setup"; exit 2 ;;
+esac
