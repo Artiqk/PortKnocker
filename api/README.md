@@ -57,12 +57,12 @@ npm test
 The API has no public port. A Caddy container on the same Docker network, `caddy`, handles HTTPS and forwards requests to it:
 
 ```
-pk.ffw36.com, api.ffw36.com {
+pk.artiqk.fr, pk.ffw36.com, api.ffw36.com {
     reverse_proxy portknocker-api:3000
 }
 ```
 
-`api.ffw36.com` is the address used by the versions of the app already installed.
+`pk.artiqk.fr` is the main address. App v1.2 calls `api.ffw36.com`, and `pk.ffw36.com` is the address in the v2.0 code. Keep a name for as long as installed versions call it.
 
 ```bash
 docker network create caddy   # once
